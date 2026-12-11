@@ -1,0 +1,42 @@
+name: Bug report
+description: Something doesn't work as documented (not a security vulnerability)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security vulnerabilities must not be reported here.** Use private reporting instead:
+        https://github.com/spen1995/pqhybrid/security/advisories/new
+
+        Never paste secret keys, passphrases, PSK files or real encrypted personal data.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `pqhybrid.py --version`
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution, Python version, liboqs version (`test_kat.py` prints it), libmceliece installed or not, filesystem of the output directory
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, using throwaway identities
+      render: shell
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      render: text

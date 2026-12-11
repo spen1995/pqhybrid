@@ -1,0 +1,39 @@
+name: Feature or change request
+description: Propose a change. Protocol and primitive changes get extra scrutiny.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project's priority is assurance, not features. Proposals that **remove**
+        code or strengthen verification are especially welcome. Adding cryptographic
+        primitives is deliberately discouraged until the current composition has been
+        independently reviewed (see CONTRIBUTING.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or wrong today, and who it affects
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Does this change the file format, key derivation, signatures or identities?
+      options:
+        - "No"
+        - "Yes (protocol-affecting)"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security impact
+      description: What could go wrong, and how it would be tested

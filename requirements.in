@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Direct dependencies of pqhybrid. Regenerate the lock with:
+#   pip-compile --generate-hashes --allow-unsafe -o requirements.lock requirements.in
+liboqs-python==0.16.0.2
+cryptography==50.0.1
+PyNaCl==1.6.2
+argon2-cffi==25.1.0

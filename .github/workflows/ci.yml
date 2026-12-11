@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Also run the full stress suite and long fuzz campaigns (~45 min)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHON: .venv/bin/python
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libmceliece-dev
+          dpkg -s libmceliece-dev | grep -E '^Version' || true
+
+      - name: Syntax check
+        run: python -m py_compile *.py && bash -n build_deps.sh
+
+      - name: Cache pinned liboqs build
+        id: liboqs
+        uses: actions/cache@v4
+        with:
+          path: ~/_oqs
+          key: liboqs-0.17.0-${{ runner.os }}-${{ hashFiles('build_deps.sh') }}
+
+      - name: Build liboqs 0.17.0 and install locked Python packages
+        if: steps.liboqs.outputs.cache-hit != 'true'
+        run: bash build_deps.sh
+
+      - name: Install locked Python packages (liboqs from cache)
+        if: steps.liboqs.outputs.cache-hit == 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -q --require-hashes --only-binary=:all: -r requirements.lock
+
+      - name: Known-answer tests (all vectors)
+        run: $PYTHON test_kat.py --all
+
+      - name: Classic McEliece interop (liboqs vs libmceliece)
+        run: |
+          set +e
+          $PYTHON test_mceliece_interop.py
+          rc=$?
+          if [ $rc -eq 2 ]; then
+            echo "::warning::McEliece interop skipped: libmceliece not usable on this runner"
+            exit 0
+          fi
+          exit $rc
+
+      - name: Functional and adversarial tests
+        run: $PYTHON test_pqhybrid.py
+
+      - name: Stress (quick sections, incl. SIGKILL crash tests)
+        run: $PYTHON stress_test.py sizes crash diskfull malformed
+
+      - name: Fuzz (2 minutes)
+        run: $PYTHON fuzz_decrypt.py --seconds 120 --seed ${{ github.run_number }}
+
+      - name: Release archive is reproducible
+        run: |
+          $PYTHON make_release.py --out /tmp/r1 | tee /tmp/r1.txt
+          $PYTHON make_release.py --out /tmp/r2 | tee /tmp/r2.txt
+          diff <(grep sha256 /tmp/r1.txt) <(grep sha256 /tmp/r2.txt)
+
+      - name: Full stress suite (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: $PYTHON stress_test.py --gib 2
+
+      - name: Long fuzz campaigns (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: |
+          $PYTHON fuzz_decrypt.py --seconds 900 --seed ${{ github.run_number }}
+          $PYTHON fuzz_decrypt.py --seconds 600 --seed ${{ github.run_number }} --real-slh
+
+      - name: Upload fuzz findings
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-findings
+          path: fuzz-findings/
+          if-no-files-found: ignore
