@@ -11,6 +11,9 @@ cryptography or the file format.
   `TESTING.md`, `BENCHMARKS.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`,
   `vectors/NOTICE.md` (NIST notice for the bundled ACVP vectors).
 - GitHub Actions CI and issue templates.
+- Release archives are stored uncompressed so that they reproduce byte-for-byte
+  on any machine (deflate output differs between zlib builds; found when CI's
+  build of the same commit produced a different hash).
 
 **Fixed (known issues from 3.0.1)**
 - Output is written to an unnamed `O_TMPFILE` and named only after every check has
